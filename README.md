@@ -26,3 +26,8 @@
 - 관심 공고는 브라우저 로컬 저장소에만 보관됩니다. 별도 계정이나 서버가 없습니다.
 - 글꼴은 [프리텐다드](https://github.com/orioncactus/pretendard) 1.3.9를 사용합니다. [글꼴 사용 허가서](OFL.txt)
 
+
+## 서울 공실
+
+[서울 사회주택](https://soco.seoul.go.kr/soHouse/pgm/home/sohome/list.do?menuNo=300006)과 [서울 공동체주택](https://soco.seoul.go.kr/coHouse/pgm/home/cohome/list.do?menuNo=200043)의 입주 가능 표시를 따로 정리했습니다. 2026년에 수정된 주택 중 입주 가능일이 2027년 또는 즉시·상시·협의인 방을 수록했습니다. 근린생활시설 표기는 제외했습니다. 총 18곳 54실로 청약 공고 건수에는 포함하지 않았습니다. 운영자에게 현재 공실과 입주 조건을 확인해야 합니다.
+

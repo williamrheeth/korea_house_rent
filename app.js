@@ -17,7 +17,7 @@ all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon))
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const external=(url,label)=>'<a class="btn" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(label)+icon('link')+'</a>'
 const cities=['전체','서울','광명','안양','과천','성남','시흥','부천','고양','김포']
-const links={'서울시 청년안심주택':'https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008','서울주거포털':'https://housing.seoul.go.kr/site/main/sh/publicLease/list?cp=1','SH 인터넷청약':'https://www.i-sh.co.kr/app','LH 청약플러스':'https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026','GH 주택청약센터':'https://apply.gh.or.kr/','광명도시공사':'https://house.gmuc.co.kr','마이홈':'https://www.myhome.go.kr/'}
+const links={'서울시 청년안심주택':'https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008','서울주거포털':'https://housing.seoul.go.kr/site/main/sh/publicLease/list?cp=1','SH 인터넷청약':'https://www.i-sh.co.kr/app','LH 청약플러스':'https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026','GH 주택청약센터':'https://apply.gh.or.kr/','광명도시공사':'https://house.gmuc.co.kr','마이홈':'https://www.myhome.go.kr/','서울 사회주택':'https://soco.seoul.go.kr/soHouse/pgm/home/sohome/list.do?menuNo=300006','서울 공동체주택':'https://soco.seoul.go.kr/coHouse/pgm/home/cohome/list.do?menuNo=200043'}
 const offices={광명:'gm',안양:'anyang',과천:'gccity',성남:'seongnam',시흥:'siheung',부천:'bucheon',고양:'goyang',김포:'gimpo'}
 const notice=window.NOTICES
 let tab='home',city='전체',status='all',layout='grid',day=0,clock,now,active=null,toastTimer,trigger
@@ -48,7 +48,7 @@ function value(n){
  if(n%1000===0)return comma(n/10000)+'만원'
  return comma(n)+'원'
 }
-function short(n){return n===0?'0<small>원</small>':comma(n/10000)+'<small>만원</small>'}
+function short(n){if(n%1000)return comma(n)+'<small>원</small>';return n===0?'0<small>원</small>':comma(n/10000)+'<small>만원</small>'}
 function option(id,name,val=name){$(id).add(new Option(name,val))}
 ;[...new Set(notice.map(r=>r.kind))].forEach(k=>option('kind',k))
 ;[100,200,500,1000,2000,3000,5000,7000,10000,15000,20000,30000,50000].forEach(n=>option('deposit',(n%10000===0?n/10000+'억원':comma(n)+'만원')+' 이하',n*10000))
@@ -62,6 +62,10 @@ notice.forEach(r=>{
  r.query=norm([r.city,r.city==='서울'?'서울시':'경기도 '+r.city+'시',r.name,r.kind,r.org,r.org==='민간'?'민간임대':'공공임대',r.units.length<=10?r.area:''].join(' '))
  r.units.forEach(u=>unitText.set(u,norm(u.slice(0,3).join(' '))))
 })
+function addressLink(addr,name){
+ const query=(/^(광명시|안양시)/.test(addr)?'경기도 ':'서울 ')+addr+(addr.includes(' ')?'':' '+name)
+ return '<a class="maplink" target="_blank" rel="noopener noreferrer" href="https://map.naver.com/p/search/'+encodeURIComponent(query)+'">'+esc(addr)+' '+icon('link')+'</a>'
+}
 const matchesAudience=(u,a)=>!a||u[5]===2||u[5]===(a==='youth'?0:1)
 function matches(r){
  if(city!=='전체'&&city!==r.city||!phase(r)||tab==='saved'&&!likes.has(r.id))return []
@@ -150,6 +154,12 @@ function switchTab(t){
  all('[data-tab]').forEach(b=>{b.classList.toggle('current',b.dataset.tab===t);b.setAttribute('aria-pressed',b.dataset.tab===t)})
  $('intro').hidden=t!=='home';$('secondary').hidden=t==='home'
  $('secondary').innerHTML=t==='calendar'?'<h1>2027년 1월 청약 달력</h1><p>날짜를 선택하면 그날 신청할 수 있는 공고가 아래에 표시됩니다.</p>':'<h1>관심 공고</h1><p>이 브라우저에서 저장한 공고 중 접수가 끝나지 않은 공고입니다.</p>'
+ $('results').hidden=$('filters').hidden=t==='rooms'
+ $('vacancies').hidden=t!=='rooms'
+ if(t==='rooms'){
+  $('secondary').innerHTML='<h1>서울 사회주택·공동체주택 공실</h1><p>2027년 1월 1일 서울시 포털에서 입주 가능으로 표시된 방입니다. 청약 공고와 별도로 운영하며, 입주 가능일은 신청 마감일과 다릅니다. 실제 공실과 자격은 운영자에게 확인하세요.</p>'
+  resetRooms()
+ }
  if(t==='calendar')$('cards').before($('cal'))
  render();window.scrollTo(0,0)
 }
@@ -180,7 +190,7 @@ function showUnits(){
  const chosen=$('ua').value
  const rows=selected.filter(u=>matchesAudience(u,chosen)&&qs.every(t=>unitText.get(u).includes(t))).sort(order(+$('us').value))
  $('unitCount').textContent=comma(rows.length)+'개 조건'
- $('unitList').innerHTML=rows.length?rows.slice(0,limit).map(([addr,name,type,dep,month])=>'<div class="unit"><div><h4>'+esc(name)+'</h4><p>'+esc(addr)+'<br>'+esc(type)+'</p></div><div class="money"><div><small>보증금</small><b>'+value(dep)+'</b></div><div><small>월세</small><b>'+value(month)+'</b></div></div></div>').join(''):'<p>일치하는 임대 조건이 없습니다. 검색어 또는 신청 대상을 바꿔 보세요.</p>'
+ $('unitList').innerHTML=rows.length?rows.slice(0,limit).map(([addr,name,type,dep,month])=>'<div class="unit"><div><h4>'+esc(name)+'</h4><p>'+addressLink(addr,name)+'<br>'+esc(type)+'</p></div><div class="money"><div><small>보증금</small><b>'+value(dep)+'</b></div><div><small>월세</small><b>'+value(month)+'</b></div></div></div>').join(''):'<p>일치하는 임대 조건이 없습니다. 검색어 또는 신청 대상을 바꿔 보세요.</p>'
  $('more').hidden=rows.length<=limit
 }
 function showDetail(r){
@@ -225,8 +235,23 @@ function downloadCalendar(r){
  const url=URL.createObjectURL(new Blob([data.map(fold).join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}))
  const a=document.createElement('a');a.href=url;a.download='집모아-'+r.name+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)
 }
+function renderRooms(){
+ const q=$('roomq').value.trim().split(/\s+/).map(norm),d=$('roomd').value,m=$('roomm').value
+ const rows=window.ROOMS.filter(r=>(!d||r[8]<=+d)&&(!m||r[9]<=+m)&&q.every(t=>norm(r.slice(1,8).join(' ')).includes(t)))
+ const mode=+$('roomorder').value
+ rows.sort((a,b)=>mode===5?b[5].localeCompare(a[5]):mode===10?a[9]+a[10]-b[9]-b[10]:a[mode]-b[mode])
+ $('vacount').innerHTML='주택 '+new Set(rows.map(a=>a[0])).size+'곳 · <em>'+rows.length+'실</em>'
+ $('roomlist').innerHTML=rows.map(([id,name,kind,addr,note,mod,room,size,dep,rent,fee,when,url])=>
+  '<article class="room"><div><span class="badge soon">'+kind+'</span> <span class="badge">입주 '+esc(when)+'</span><h3>'+esc(name)+' · '+esc(room)+'</h3><p>'+addressLink(addr,name)+' · '+esc(size)+'<br>'+esc(note)+'</p></div><div class="money"><div><small>보증금</small><b>'+value(dep)+'</b></div><div><small>월세</small><b>'+value(rent)+'</b></div><div><small>관리비</small><b>'+(fee?value(fee):'별도 확인')+'</b></div></div><div>'+external(url,'공실·문의처')+'<small>'+mod+' 수정</small></div></article>'
+ ).join('')||'<div class="empty">조건에 맞는 방이 없습니다. 검색어나 상한을 바꿔 보세요.</div>'
+}
+$('roomd').innerHTML=$('deposit').innerHTML
+$('roomm').innerHTML=$('rent').innerHTML
+function resetRooms(){$('roomq').value=$('roomd').value=$('roomm').value='';$('roomorder').value='5';renderRooms()}
+$('roomreset').onclick=resetRooms
+;['roomq','roomd','roomm','roomorder'].forEach(id=>$(id).oninput=renderRooms)
 function guide(){
- openSheet('<b>집모아</b>','<h2 id="sheetTitle">이용 안내와 자료 출처</h2><h3>어떤 공고를 모았나요?</h3><p>2027년 1월 1일 기준 서울과 경기 8개 시(광명·안양·과천·성남·시흥·부천·고양·김포)에서 신청 중이거나 신청 일정이 공지된 1월 임대 공고를 모았습니다. 청년 개인 외에 청년이 신청할 수 있는 무주택 가구와 신혼·가족 대상도 포함합니다. 매매·분양, 월세 지원금, 접수가 끝난 공고는 제외했습니다.</p><p>공고 자료는 1월 1일에 확인한 내용입니다. 한국 시각에 따라 접수 상태가 바뀌며 마감된 공고는 숨깁니다. 새 공고나 변경·취소 공지는 자동으로 수집하지 않습니다. 지역에 검색 결과가 없어도 다른 모집이 있을 수 있습니다.</p><h3>내 상황에 맞게 찾기</h3><p>기본순은 청년 1인이 가능한 공고를 먼저, 각 그룹에서 접수 중인 공고와 시작일이 빠른 공고 순으로 보여줍니다. 시작일이 같으면 예시 월세가 낮은 순으로 정렬합니다. 가족 전용 공고를 빼려면 신청 대상에서 ‘청년 1인 가능’을 선택하세요. 순위, 나이, 세대구성, 근로 조건, 소득과 자산은 원문에서 확인하세요.</p><p>카드 금액은 한 가지 조건의 실제 조합입니다. 기본순에서는 청년이 가능한 조건 중 보증금이 가장 낮은 예시를 우선 표시합니다. 상세 화면에서는 유형별 가격, 등급, 주소를 검색할 수 있습니다. 동일한 주택도 유형과 임대조건에 따라 여러 줄로 표시됩니다. 전환금액, 관리비와 입주 시점의 변경 금액은 공고문을 참고하세요.</p><h3>일정과 관심 공고</h3><p>달력에서 날짜를 선택해 신청 가능한 공고를 확인하세요. ‘일정 저장’은 개인 달력에 가져올 수 있는 파일을 만듭니다. 하트로 표시한 관심 공고는 현재 브라우저에만 저장됩니다. 실제 신청은 사업자 또는 기관의 청약 페이지에서 진행합니다.</p><h3>공식 자료</h3><p>집모아는 독립적으로 만든 공고 모음입니다. 각 상세 화면에서 공고 원문과 첨부 자료를 확인할 수 있습니다. 예비입주자 선정은 즉시 입주를 보장하지 않습니다.</p><div class="tools">'+Object.entries(links).map(([n,url])=>external(url,n)).join('')+'</div>')
+ openSheet('<b>집모아</b>','<h2 id="sheetTitle">이용 안내와 자료 출처</h2><h3>어떤 공고를 모았나요?</h3><p>2027년 1월 1일 기준 서울과 경기 8개 시(광명·안양·과천·성남·시흥·부천·고양·김포)에서 신청 중이거나 신청 일정이 공지된 1월 임대 공고를 모았습니다. 청년 개인 외에 청년이 신청할 수 있는 무주택 가구와 신혼·가족 대상도 포함합니다. 매매·분양, 월세 지원금, 접수가 끝난 공고는 제외했습니다.</p><p>공고 자료는 1월 1일에 확인한 내용입니다. 한국 시각에 따라 접수 상태가 바뀌며 마감된 공고는 숨깁니다. 새 공고나 변경·취소 공지는 자동으로 수집하지 않습니다. 지역에 검색 결과가 없어도 다른 모집이 있을 수 있습니다.</p><h3>내 상황에 맞게 찾기</h3><p>기본순은 청년 1인이 가능한 공고를 먼저, 각 그룹에서 접수 중인 공고와 시작일이 빠른 공고 순으로 보여줍니다. 시작일이 같으면 예시 월세가 낮은 순으로 정렬합니다. 가족 전용 공고를 빼려면 신청 대상에서 ‘청년 1인 가능’을 선택하세요. 순위, 나이, 세대구성, 근로 조건, 소득과 자산은 원문에서 확인하세요.</p><p>카드 금액은 한 가지 조건의 실제 조합입니다. 기본순에서는 청년이 가능한 조건 중 보증금이 가장 낮은 예시를 우선 표시합니다. 상세 화면에서는 유형별 가격, 등급, 주소를 검색할 수 있습니다. 동일한 주택도 유형과 임대조건에 따라 여러 줄로 표시됩니다. 전환금액, 관리비와 입주 시점의 변경 금액은 공고문을 참고하세요.</p><h3>일정과 관심 공고</h3><p>달력에서 날짜를 선택해 신청 가능한 공고를 확인하세요. ‘일정 저장’은 개인 달력에 가져올 수 있는 파일을 만듭니다. 하트로 표시한 관심 공고는 현재 브라우저에만 저장됩니다. 실제 신청은 사업자 또는 기관의 청약 페이지에서 진행합니다.</p><h3>서울 공실은 어떻게 골랐나요?</h3><p>서울시 사회주택·공동체주택 포털에서 1월 1일에 입주 가능으로 표시된 방 중 2026년에 정보가 수정되고 입주 가능일이 2027년 또는 상시·즉시·협의인 곳을 따로 정리했습니다. 근린생활시설로 표시된 호실은 제외했습니다. 운영자에게 공실 여부, 실제 임대 조건과 입주 자격을 문의하세요.</p><h3>공식 자료</h3><p>집모아는 독립적으로 만든 공고 모음입니다. 각 상세 화면에서 공고 원문과 첨부 자료를 확인할 수 있습니다. 예비입주자 선정은 즉시 입주를 보장하지 않습니다.</p><div class="tools">'+Object.entries(links).map(([n,url])=>external(url,n)).join('')+'</div>')
 }
 function toast(msg){
  const el=$('toast');(sheet.open?sheet:document.body).append(el);el.innerText=msg;el.classList.add('show')
@@ -246,7 +271,10 @@ document.addEventListener('click',e=>{
  const d=b.dataset
  if(d.save)return save(d.save)
  if(d.detail){trigger=b;return showDetail(notice.find(r=>r.id===d.detail))}
- if(d.tab)return switchTab(d.tab)
+ if(d.tab){
+  history.replaceState(null,'',location.pathname+location.search+(d.tab==='home'?'':'#'+d.tab))
+  return switchTab(d.tab)
+ }
  if(d.city){city=d.city;$('district').value='';day=0;chips();render()}
  if(d.status){status=d.status;day=0;render()}
  if(d.layout){layout=d.layout;all('[data-layout]').forEach(el=>{el.classList.toggle('on',el.dataset.layout===layout);el.setAttribute('aria-pressed',el.dataset.layout===layout)});render()}
@@ -265,6 +293,9 @@ $('searchbar').onsubmit=e=>{e.preventDefault();render();$('filters').scrollIntoV
 ;[...filters,'sort'].forEach(id=>$(id).onchange=()=>{if(id!=='sort')day=0;render()})
 function direct(){
  tick()
+ const route=location.hash.slice(1)
+ if(['rooms','calendar','saved'].includes(route))return switchTab(route)
+ if(route==='youth'){switchTab('home');$('audience').value='youth';render();return}
  const record=notice.find(r=>'#notice-'+r.id===location.hash)
  if(record&&phase(record))showDetail(record)
  else if(record)toast('접수가 마감된 공고입니다.')

@@ -8,14 +8,15 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="./logo.svg" type="image/svg+xml">
 <link rel="preload" as="font" href="./pretendard.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css">
-<script defer src="./notices.js"></script>
-<script defer src="./app.js"></script>
+<link rel="stylesheet" href="./style.css?v=2">
+<script defer src="./notices.js?v=2"></script>
+<script defer src="./rooms.js"></script>
+<script defer src="./app.js?v=2"></script>
 </head>
 <body>
 <header><div class="wrap head">
 <a href="./" class="brand"><img src="logo.svg" alt="">집모아</a>
-<nav aria-label="주요 메뉴"><button data-tab="home" class="current">공고 찾기</button><button data-tab="calendar">청약 달력</button><button id="guide">이용 안내</button></nav>
+<nav aria-label="주요 메뉴"><button data-tab="home" class="current">공고 찾기</button><button data-tab="calendar">청약 달력</button><button data-tab="rooms">서울 공실</button><button id="guide">이용 안내</button></nav>
 <button class="saved" data-tab="saved"><i data-icon="heart"></i>관심 공고 <b id="saveCount">0</b></button>
 </div></header>
 <main>
@@ -28,6 +29,13 @@
 </div>
 </section>
 <div id="secondary" class="wrap" hidden></div>
+<section class="wrap vacancies" id="vacancies" hidden>
+<div class="tools"><input id="roomq" type="search" placeholder="자치구, 주택명, 조건 검색" aria-label="서울 공실 검색">
+<label class="pick"><select id="roomd" aria-label="공실 보증금 상한"></select></label>
+<label class="pick"><select id="roomm" aria-label="공실 월세 상한"></select></label>
+<label class="pick"><select id="roomorder" aria-label="공실 정렬"><option value="5">최근 수정순</option><option value="9">월세 낮은순</option><option value="8">보증금 낮은순</option><option value="10">월세와 관리비 합계순</option></select></label><button id="roomreset" class="btn">초기화</button></div>
+<h2 id="vacount" aria-live="polite"></h2><div id="roomlist"></div>
+</section>
 <section id="filters" aria-label="공고 필터">
 <div class="wrap filterbody">
 <div class="filterrow"><strong><i data-icon="pin"></i>지역</strong><div id="regions" class="chips"></div></div>
